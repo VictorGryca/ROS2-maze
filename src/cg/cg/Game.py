@@ -5,6 +5,7 @@ import threading
 import rclpy
 from cg_interfaces.srv import MoveCmd, GetMap, Reset
 from cg_interfaces.msg import RobotSensors
+from std_msgs.msg import String
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 
@@ -18,10 +19,11 @@ from ament_index_python.packages import get_package_share_directory
 from .Utils.Grid import flatten
 from .Utils.Csv import load_from_csv
 from .Utils.Rastro import RastroVisitados
+from .Utils.Hud import PainelHud, HUD_HEIGHT
 
 
 class Game(Node):
-    def __init__(self, map_path, resolution=720, show_win_screen=True):
+    def __init__(self, map_path, resolution=638, show_win_screen=True):
         super().__init__("Culling_Games")
         self.map_path = map_path
         self.resolution = resolution
@@ -33,12 +35,15 @@ class Game(Node):
         
         self.publisher_ = self.create_publisher(RobotSensors, '/culling_games/robot_sensors', qos_profile_sensor_data)
         self.timer = self.create_timer(0.01, self.publish_sensor_data)
+        self.hud = PainelHud()
+        self.hud_sub = self.create_subscription(String, '/cg_navegacao/hud', self._handle_hud_msg, 10)
         
         initial_maze_config = load_from_csv(self.map_path)
-        self.maze = Maze(initial_maze_config, self.resolution)
+        self.maze = Maze(initial_maze_config, self.resolution, extra_height=HUD_HEIGHT)
         self.robot = Robot(self.maze)
         self.rastro = RastroVisitados()
         self.rastro.registrar(self.robot.pos)
+        self.hud.atualizar_teleop('', False, self.robot.check_surroundings())
         
         self.running = False
         self.win = False
@@ -46,6 +51,9 @@ class Game(Node):
         
         self.reset_requested = False
         self.state_lock = threading.Lock()
+
+    def _handle_hud_msg(self, msg: String):
+        self.hud.atualizar_de_json(msg.data)
 
     def handle_reset_request(self, request, response):
         with self.state_lock:
@@ -92,17 +100,19 @@ class Game(Node):
             if self.reset_requested:
                 self.get_logger().info(f'Resetting game with map: {os.path.basename(self.map_path)}')
                 new_maze_config = load_from_csv(self.map_path)
-                self.maze = Maze(new_maze_config, self.resolution)
+                self.maze = Maze(new_maze_config, self.resolution, extra_height=HUD_HEIGHT)
                 self.robot = Robot(self.maze)
                 self.rastro.limpar()
                 self.rastro.registrar(self.robot.pos)
+                self.hud.resetar()
+                self.hud.atualizar_teleop('', False, self.robot.check_surroundings())
                 self.win = False
                 self.win_handled = False
                 self.reset_requested = False
 
         self.handle_input()
         if not (self.win and self.show_win_screen):
-            self.maze.draw(self.rastro)
+            self.maze.draw(self.rastro, self.hud)
 
     def handle_map_request(self, request, response):
         occ_grid = self.maze.get_occupancy_grid()
@@ -124,6 +134,7 @@ class Game(Node):
         response.success = self.robot.move(direction)
         if response.success:
             self.rastro.registrar(self.robot.pos)
+            self.hud.atualizar_teleop(direction, True, self.robot.check_surroundings())
         if target_pos == self.robot.pos:
             self.win = True
         response.robot_pos = self.robot.pos

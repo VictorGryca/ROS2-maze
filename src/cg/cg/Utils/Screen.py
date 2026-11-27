@@ -5,9 +5,10 @@ max_screen_width, max_screen_height = 800, 600  # Adjust if needed
 
 from ament_index_python.packages import get_package_share_directory
 
-def generate_screen(maze, resolution):
+def generate_screen(maze, resolution, extra_height=0):
     grid_size = resolution // len(maze)
-    screen = pygame.display.set_mode(size=(resolution, resolution))
+    maze_px = grid_size * len(maze)
+    screen = pygame.display.set_mode(size=(maze_px, maze_px + extra_height))
     pygame.display.set_caption("Culling Games")
     return screen, grid_size
 

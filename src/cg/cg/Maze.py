@@ -11,14 +11,16 @@ BLUE = (114, 135, 253)
 
 
 class Maze:
-    def __init__(self, maze_initial_configuration, resolution):
+    def __init__(self, maze_initial_configuration, resolution, extra_height=0):
         self.occupancy_grid = maze_initial_configuration
         self.screen, self.cell_size = generate_screen(self.occupancy_grid.copy(),
-                                                      resolution)
+                                                      resolution,
+                                                      extra_height=extra_height)
         self.screen_width, self.screen_height = self.screen.get_size()
+        self.maze_height = len(self.occupancy_grid) * self.cell_size
         self.image = random.choice(load_images_from_directory())
 
-    def draw(self, rastro=None):
+    def draw(self, rastro=None, hud=None):
         self.screen.fill(OFFWHITE)  # Black background
         # Draw the maze
         for i, row in enumerate(self.occupancy_grid):
@@ -42,12 +44,15 @@ class Maze:
         # Draw vertical lines
         for x in range(0, self.screen_width, self.cell_size):
             pygame.draw.line(self.screen, BLACK, (x, 0), (x,
-                                                          self.screen_height))
+                                                          self.maze_height))
         
         # Draw horizontal lines
-        for y in range(0, self.screen_height, self.cell_size):
+        for y in range(0, self.maze_height + 1, self.cell_size):
             pygame.draw.line(self.screen, BLACK, (0, y),
                              (self.screen_width, y))
+
+        if hud is not None:
+            hud.desenhar(self.screen, self.maze_height, self.screen_width)
 
     def win(self):
         self.screen = display_image(self.screen, self.image)
