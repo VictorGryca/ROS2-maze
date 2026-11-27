@@ -52,6 +52,7 @@ def game():
     parser = argparse.ArgumentParser(description='Culling Games Maze Runner')
     parser.add_argument('--map', type=str, help='Name of the map file to load from the maps directory (e.g., "test.csv")')
     parser.add_argument('--generate', action='store_true', help='Generate a new random maze and use it immediately.')
+    parser.add_argument('--no-win-screen', action='store_true', help='Desliga a imagem de vitoria ao atingir o alvo, mantendo o labirinto visivel.')
     args, unknown = parser.parse_known_args()
 
     rclpy.init(args=[arg for arg in sys.argv if arg not in ('-h', '--help')])
@@ -91,7 +92,7 @@ def game():
         print(f"Error: Map file not found at {map_path}", file=sys.stderr)
         return
 
-    game = Game(map_path)
+    game = Game(map_path, show_win_screen=not args.no_win_screen)
     thread = threading.Thread(target=rclpy.spin, args=(game,))
     thread.start()
 

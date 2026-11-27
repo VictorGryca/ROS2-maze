@@ -18,7 +18,7 @@ class Maze:
         self.screen_width, self.screen_height = self.screen.get_size()
         self.image = random.choice(load_images_from_directory())
 
-    def draw(self):
+    def draw(self, rastro=None):
         self.screen.fill(OFFWHITE)  # Black background
         # Draw the maze
         for i, row in enumerate(self.occupancy_grid):
@@ -35,6 +35,9 @@ class Maze:
                                  pygame.Rect(j * self.cell_size, i *
                                              self.cell_size, self.cell_size,
                                              self.cell_size))
+
+        if rastro is not None:
+            rastro.desenhar(self.screen, self.cell_size, self.occupancy_grid)
 
         # Draw vertical lines
         for x in range(0, self.screen_width, self.cell_size):

@@ -17,13 +17,15 @@ from ament_index_python.packages import get_package_share_directory
 
 from .Utils.Grid import flatten
 from .Utils.Csv import load_from_csv
+from .Utils.Rastro import RastroVisitados
 
 
 class Game(Node):
-    def __init__(self, map_path, resolution=720):
+    def __init__(self, map_path, resolution=720, show_win_screen=True):
         super().__init__("Culling_Games")
         self.map_path = map_path
         self.resolution = resolution
+        self.show_win_screen = show_win_screen
         
         self.move_cmd_service = self.create_service(MoveCmd, 'move_command', self.handle_move_cmd)
         self.get_map_service = self.create_service(GetMap, 'get_map', self.handle_map_request)
@@ -35,6 +37,8 @@ class Game(Node):
         initial_maze_config = load_from_csv(self.map_path)
         self.maze = Maze(initial_maze_config, self.resolution)
         self.robot = Robot(self.maze)
+        self.rastro = RastroVisitados()
+        self.rastro.registrar(self.robot.pos)
         
         self.running = False
         self.win = False
@@ -90,13 +94,15 @@ class Game(Node):
                 new_maze_config = load_from_csv(self.map_path)
                 self.maze = Maze(new_maze_config, self.resolution)
                 self.robot = Robot(self.maze)
+                self.rastro.limpar()
+                self.rastro.registrar(self.robot.pos)
                 self.win = False
                 self.win_handled = False
                 self.reset_requested = False
 
         self.handle_input()
-        if not self.win:
-            self.maze.draw()
+        if not (self.win and self.show_win_screen):
+            self.maze.draw(self.rastro)
 
     def handle_map_request(self, request, response):
         occ_grid = self.maze.get_occupancy_grid()
@@ -116,6 +122,8 @@ class Game(Node):
         direction = request.direction.lower()
         target_pos = find(self.maze.get_occupancy_grid(), 't')
         response.success = self.robot.move(direction)
+        if response.success:
+            self.rastro.registrar(self.robot.pos)
         if target_pos == self.robot.pos:
             self.win = True
         response.robot_pos = self.robot.pos
@@ -139,9 +147,12 @@ class Game(Node):
                     return
                 target_pos = find(self.maze.get_occupancy_grid(), 't')
                 success = self.robot.move(direction)
+                if success:
+                    self.rastro.registrar(self.robot.pos)
                 if target_pos == self.robot.pos:
                     self.win = True
-                    self.maze.win()
+                    if self.show_win_screen:
+                        self.maze.win()
         
     def run(self):
         pygame.init()
@@ -152,6 +163,9 @@ class Game(Node):
 
             if self.win and not self.win_handled:
                 self.win_handled = True
-                self.maze.win()
+                if self.show_win_screen:
+                    self.maze.win()
+                else:
+                    self.get_logger().info('Alvo alcancado! (tela de vitoria desativada via --no-win-screen)')
 
         pygame.quit()
