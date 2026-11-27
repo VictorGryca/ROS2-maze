@@ -24,6 +24,9 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'dfs = cg_navegacao.navegacao:main_dfs',
+            'bfs = cg_navegacao.navegacao:main_bfs',
+            'explorar = cg_navegacao.navegacao:main_explorar',
         ],
     },
 )

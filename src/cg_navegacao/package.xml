@@ -3,12 +3,13 @@
 <package format="3">
   <name>cg_navegacao</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Mapeamento e navegacao autonoma (DFS e BFS) no labirinto Culling Games</description>
   <maintainer email="victorgryca@gmail.com">victor-grycajuk</maintainer>
-  <license>TODO: License declaration</license>
+  <license>MIT</license>
 
   <depend>rclpy</depend>
   <depend>cg_interfaces</depend>
+  <depend>std_msgs</depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

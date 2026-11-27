@@ -22,3 +22,11 @@ Registro cronológico das decisões e etapas de implementação da atividade.
 - Criado `src/cg_navegacao/cg_navegacao/mapeamento.py` (`MapaOcupacao`): implementa uma Grade de Ocupação dinâmica em dicionário `{(linha, coluna): estado}` que projeta as 8 leituras do tópico `/culling_games/robot_sensors` no mapa usando a pose atual e detecta automaticamente a pose final `'t'`, além de suportar carregamento direto via `/get_map` para comparação.
 - Optou-se por não imprimir mapa ASCII no terminal, mantendo os logs enxutos com métricas numéricas (`resumo()`) e delegando a visualização para o rastro colorido no Pygame.
 - Criado o mini-módulo `src/cg/cg/Utils/Hud.py` (`PainelHud`) embaixo do labirinto no Pygame: exibe em tempo real a odometria relativa, passos dados, contadores do dicionário e um mini-mapa desenhado diretamente a partir do dicionário `celulas` (recebido via tópico ROS 2 `/cg_navegacao/hud` em JSON, com fallback automático para movimentos manuais via teleop).
+
+## Etapa 3 — Planejamento (DFS e BFS Separados), Nó ROS 2 e Validação nos Mapas
+- Criado `src/cg_navegacao/cg_navegacao/planejamento.py` separando:
+  - `decidir_passo_dfs`: Busca em Profundidade com *backtracking* para exploração física descartando paredes, diagonais, células visitadas e becos sem saída.
+  - `calcular_caminho_bfs`: Busca em Largura garantindo o menor caminho em grafo não-ponderado (custo 1 por passo).
+- Finalizado o nó `Navegador` em `src/cg_navegacao/cg_navegacao/navegacao.py` com métodos individuais `executar_dfs()` e `executar_bfs()`, além do fluxo combinado `executar_explorar()` (DFS mapeia 100% -> `/reset` limpa rastro de becos -> BFS percorre apenas a rota ótima).
+- Implementado sincronismo de percepção (`aguardar_sensor_atualizado`) drenando mensagens antigas do buffer DDS antes de aguardar uma nova leitura do tópico `/culling_games/robot_sensors` (QoS `BEST_EFFORT`) pós-movimento, além de proteção na pilha do DFS caso `/move_command` retorne `success=False`.
+- Registrados os executáveis `dfs`, `bfs` e `explorar` em `setup.py` e validados todos os 11 mapas `.csv` via `pytest` (`test_navegacao.py`).
