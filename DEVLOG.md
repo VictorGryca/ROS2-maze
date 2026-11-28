@@ -30,3 +30,8 @@ Registro cronológico das decisões e etapas de implementação da atividade.
 - Finalizado o nó `Navegador` em `src/cg_navegacao/cg_navegacao/navegacao.py` com métodos individuais `executar_dfs()` e `executar_bfs()`, além do fluxo combinado `executar_explorar()` (DFS mapeia 100% -> `/reset` limpa rastro de becos -> BFS percorre apenas a rota ótima).
 - Implementado sincronismo de percepção (`aguardar_sensor_atualizado`) drenando mensagens antigas do buffer DDS antes de aguardar uma nova leitura do tópico `/culling_games/robot_sensors` (QoS `BEST_EFFORT`) pós-movimento, além de proteção na pilha do DFS caso `/move_command` retorne `success=False`.
 - Registrados os executáveis `dfs`, `bfs` e `explorar` em `setup.py` e validados todos os 11 mapas `.csv` via `pytest` (`test_navegacao.py`).
+
+## Etapa 4 — Simulações, Evidências Visuais e Documentação
+- Executados os modos `teleop`, `dfs`, `bfs` e `explorar` em diferentes mapas (`1.csv`, `2.csv`, `3.csv`) com a flag `--no-win-screen`, capturando os prints do rastro colorido, do HUD de odometria/mini-mapa e da comparação entre caminhos explorados (DFS) e rotas ótimas (BFS) em `photos/`.
+- Criada a documentação técnica em `docs/DOCUMENTACAO.md` (conectando arquitetura ROS 2, posicionamento, mapeamento, planejamento, evidências visuais e referência ao `DEVLOG.md`).
+- Atualizado o `README.md` na raiz do repositório com instruções diretas de build/execução e link para `docs/DOCUMENTACAO.md`.
